@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nova Proxy</string>
+    <string name="qs_tile_label">Nova Proxy</string>
+    <string name="notification_channel_name">خدمة البروكسي</string>
+    <string name="notification_channel_desc">إشعار حالة البروكسي المحلي MTProto WebSocket</string>
+</resources>

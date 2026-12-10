@@ -1,0 +1,38 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle carrier wave inside safe zone -->
+    <path
+        android:pathData="M30,68 C40,68 45,62 54,63 C63,64 69,57 78,56"
+        android:strokeColor="#8085B2FF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+
+    <!-- Live wave tip dot -->
+    <path
+        android:fillColor="#4ADE80"
+        android:pathData="M78,53.2 A2.8,2.8 0 1,1 77.99,53.2 Z" />
+
+    <!-- Left main wing -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31.5,47.5 L72.0,32.5 L46.8,52.8 Z" />
+
+    <!-- Inner fold -->
+    <path
+        android:fillColor="#C6DBFF"
+        android:pathData="M46.8,52.8 L72.0,32.5 L52.4,56.5 L48.6,65.2 Z" />
+
+    <!-- Under-wing shadow -->
+    <path
+        android:fillColor="#85B2FF"
+        android:pathData="M48.6,65.2 L52.4,56.5 L56.8,60.0 Z" />
+
+    <!-- Right main wing -->
+    <path
+        android:fillColor="#EAF2FF"
+        android:pathData="M52.4,56.5 L72.0,32.5 L64.4,66.0 Z" />
+</vector>

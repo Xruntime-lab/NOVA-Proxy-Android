@@ -1,0 +1,20 @@
+# Gradle
+.gradle/
+build/
+app/build/
+
+# Local / IDE
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Signing
+keystore/
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Logs
+*.log
