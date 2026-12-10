@@ -4,7 +4,7 @@
 
 # Nova Proxy for Android
 
-**Local MTProto WebSocket proxy for Telegram written in pure Kotlin (~1.9 MB)**<br />
+**Local MTProto WebSocket proxy for Telegram written in pure Kotlin (~2.2 MB)**<br />
 No VPN slot, no root, no third-party proxy servers. Full MTProto WebSocket protocol parity.
 
 <p>
