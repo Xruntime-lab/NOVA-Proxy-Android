@@ -2,13 +2,13 @@
 
 <img src="docs/assets/icon.webp" alt="Nova Proxy icon" width="84" height="84" />
 
-# Nova Proxy для Android
+# Nova Proxy for Android
 
-**Локальный MTProto WebSocket-прокси для Telegram на чистом Kotlin (~1.9 МБ)**<br />
-Без VPN, без root и без сторонних серверов. Полный паритет протокола MTProto WebSocket.
+**Local MTProto WebSocket proxy for Telegram written in pure Kotlin (~1.9 MB)**<br />
+No VPN slot, no root, no third-party proxy servers. Full MTProto WebSocket protocol parity.
 
 <p>
-  <strong>🇷🇺 Русский</strong> &nbsp;·&nbsp; <a href="README.en.md">🇬🇧 English</a> &nbsp;·&nbsp; <a href="README.fa.md">🇮🇷 فارسی</a> &nbsp;·&nbsp; <a href="README.ar.md">🇸🇦 العربية</a>
+  <a href="README.ru.md">🇷🇺 Русский</a> &nbsp;·&nbsp; <strong>🇬🇧 English</strong> &nbsp;·&nbsp; <a href="README.fa.md">🇮🇷 فارسی</a> &nbsp;·&nbsp; <a href="README.ar.md">🇸🇦 العربية</a>
 </p>
 
 <p>
@@ -19,88 +19,82 @@
 </p>
 
 <p>
-  <a href="https://github.com/Xruntime-lab/NOVA-proxy-android/releases/latest"><img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C_APK-2356C8?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Скачать APK" /></a>
+  <a href="https://github.com/Xruntime-lab/NOVA-proxy-android/releases/latest"><img src="https://img.shields.io/badge/Download_APK-2356C8?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Download APK" /></a>
   &nbsp;
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.novaproxy.android%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FXruntime-lab%2FNOVA-proxy-android%22%2C%22author%22%3A%22Xruntime-lab%22%2C%22name%22%3A%22Nova%20Proxy%22%7D"><img src="https://img.shields.io/badge/%D0%9E%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D1%8F%D1%82%D1%8C_%D1%87%D0%B5%D1%80%D0%B5%D0%B7_Obtainium-16A34A?style=for-the-badge" alt="Добавить в Obtainium в один клик" /></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.novaproxy.android%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FXruntime-lab%2FNOVA-proxy-android%22%2C%22author%22%3A%22Xruntime-lab%22%2C%22name%22%3A%22Nova%20Proxy%22%7D"><img src="https://img.shields.io/badge/Add_to_Obtainium-16A34A?style=for-the-badge" alt="Add to Obtainium" /></a>
 </p>
 
 </div>
 
-## Интерфейс
+## Screenshots
 
 <table>
   <tr>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/simple-dark.png" alt="Простой режим — тёмная тема" width="240" /><br />
-      <sub><b>Простой режим</b> · авто :80 и диагностика</sub>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/simple-dark.png" alt="Simple mode — dark theme" width="240" /><br />
+      <sub><b>Simple mode</b> · auto :80 &amp; route check</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/pro-dark.png" alt="Pro-режим — телеметрия и маршрутизация" width="240" /><br />
-      <sub><b>Pro-режим</b> · статистика и маршруты</sub>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/pro-dark.png" alt="Pro mode — telemetry and routing" width="240" /><br />
+      <sub><b>Pro mode</b> · live stats &amp; routing</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/settings-light.png" alt="Светлая тема — настройки Cloudflare и DoH" width="240" /><br />
-      <sub><b>Светлая тема</b> · DoH, чистый IP и авто :80</sub>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/telegram-proxy.png" alt="Telegram — proxy connected" width="240" /><br />
+      <sub><b>Telegram</b> · proxy connected in-app</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/proxy-details.png" alt="Proxy details — MTProto settings in Telegram" width="240" /><br />
+      <sub><b>Proxy details</b> · MTProto settings</sub>
     </td>
   </tr>
 </table>
 
-## Почему эта версия
+## Highlights
 
-- **~1.9 МБ universal APK на чистом Kotlin** — никаких тяжёлых Rust/Python/Go-бинарников и путаницы с архитектурами (`arm64`/`armv7`). Работает на всех устройствах Android 8.0+.
-- **Автоматический обход блокировок TLS (`:443 → :80`) за ~750 мс** — при сбое TLS на 443-м порту прокси сам переключается на резервный **HTTP `:80`** (для Cloudflare Proxy и своих CF Workers) с сохранением внутреннего шифрования MTProto.
-- **Паритет протокола MTProto WebSocket** — встроенный **DoH** (`1.1.1.1` / `8.8.8.8` / `9.9.9.9`), HTTP/2-мультиплексирование для медиа, опциональный чистый IP Cloudflare, Happy Eyeballs и Fake TLS (`ee` + `X25519MLKEM768`).
-- **Открытый код и ноль трекеров** — без рекламы, аналитики и Google Play Services. Релизные APK собираются публично в [GitHub Actions](.github/workflows/build.yml) с контрольными суммами `SHA256SUMS.txt`.
+- **~1.9 MB universal pure-Kotlin APK** — no heavy Rust/Python/Go runtimes and no ABI confusion. Runs on Android 8.0+ (API 26+).
+- **Fast automatic port 80 fallback (`~750 ms`)** — when TLS on port `443` is blocked, the proxy automatically races and switches to plain HTTP `:80` (for both Cloudflare Proxy and custom CF Workers) while preserving Telegram's end-to-end MTProto encryption.
+- **Full MTProto WebSocket protocol parity** — direct WebSocket DC pools with customizable SNI fronting, Cloudflare Proxy with auto-updated cached domains and EWMA latency balancing, HTTP/2 media multiplexing, custom Cloudflare Workers with cooldown & quota tracking, built-in DoH (`1.1.1.1` / `8.8.8.8` / `9.9.9.9`), Happy Eyeballs, Clean Cloudflare IP, and Fake TLS (`ee` secret with `X25519MLKEM768` and replay-probe protection).
+- **100% FOSS, zero tracking** — no ads, no analytics, no Google Play Services, no `REQUEST_INSTALL_PACKAGES`. Release APKs are built publicly in [GitHub Actions](.github/workflows/build.yml) with `SHA256SUMS.txt`.
 
-## Как подключить
+## Quick Start
 
-1. Скачайте и установите `nova-proxy-android-*.apk` из [последнего релиза](https://github.com/Xruntime-lab/NOVA-proxy-android/releases/latest) (обновления ставятся поверх прошлой версии без потери настроек).
-2. Откройте приложение и нажмите кнопку запуска на главном экране.
-3. Нажмите **Открыть в Telegram** — подходят официальный клиент, AyuGram, NekoGram, Plus Messenger и другие.
-4. При блокировке TLS на порту 443 прокси сам переключится на резервный **HTTP `:80`** за ~1 секунду (в интерфейсе появится зелёный индикатор **`CF :80 (авто)`** и бейдж **`Авто :80`**). Также на главной есть ручной тумблер **Резервный порт 80** и встроенная проверка **Проверить маршрут**.
+1. Download and install `nova-proxy-android-*.apk` from the [latest release](https://github.com/Xruntime-lab/NOVA-proxy-android/releases/latest) (updates install cleanly in place without losing settings).
+2. Open the app and tap the power button to start the local proxy.
+3. Tap **Open in Telegram** (supports official Telegram, AyuGram, NekoGram, Plus Messenger, and other compatible clients).
+4. If TLS `:443` is blocked on your network, the proxy switches to **`CF :80 (auto)`** within ~1 second. You can also toggle **Fallback port 80** manually or run **Check route** right from the home screen.
 
 > [!TIP]
-> Чтобы Android не останавливал прокси при выключенном экране, нажмите быструю кнопку снятия ограничений батареи на главном экране.
+> To prevent Android from killing the background service when the screen is off, use the quick battery-optimization button on the main screen.
 
-## Если плохо грузятся медиа
-
-- Обычно достаточно подождать ~1 секунду — при сбое TLS `:443` прокси автоматически перейдёт на **`CF :80 (авто)`**.
-- Чтобы всегда ходить через порт 80 без предварительной проверки TLS, включите **Резервный порт 80** на главном экране (аналог `--no-secure` на ПК; внутреннее шифрование MTProto полностью сохраняется).
-- В сложных сетях откройте **Pro → Настройки**: попробуйте включить **DNS-over-HTTPS (`1.1.1.1`)**, указать свой **чистый IP Cloudflare** или в блоке **Датацентры (`DC:IP`)** нажать **Очистить (всё в CF)** и **Применить**.
-
-## Как это работает
+## How It Works
 
 ```text
-Telegram (Android) ──► Локальный MTProto (127.0.0.1:1443) ──► WebSocket / HTTP :80 (Direct или Cloudflare) ──► Telegram DC
+Telegram (Android) ──► Local MTProto (127.0.0.1:1443) ──► WebSocket / HTTP :80 (Direct or Cloudflare) ──► Telegram DC
 ```
 
-Прокси работает локально на телефоне, не занимает VPN-слот Android и не затрагивает трафик других приложений. Трафик Telegram остаётся зашифрованным протоколом MTProto на всём пути до серверов Telegram.
+The proxy runs entirely on your device, does not use Android's VPN slot, and does not touch traffic from other apps.
 
-## Безопасность и приватность
+## Security & Privacy
 
-- **Только `localhost` по умолчанию:** прокси слушает `127.0.0.1:1443` и не открывает порт в локальную сеть, пока вы сами не смените адрес.
-- **Никакой телеметрии и чужих SDK:** в [app/build.gradle.kts](app/build.gradle.kts) только стандартные библиотеки AndroidX, Kotlin Coroutines и OkHttp; разрешение `REQUEST_INSTALL_PACKAGES` не запрашивается.
-- **Защита секретов:** `allowBackup="false"`, параметры `secret=` и сторонние домены скрываются из логов и `logcat`.
-- **Прозрачная сборка:** все релизные APK собираются в [GitHub Actions](.github/workflows/build.yml) с публикацией `SHA256SUMS.txt`. Подробнее — в [SECURITY.md](SECURITY.md).
+- **Localhost-only by default:** listens on `127.0.0.1:1443` only; switching to `0.0.0.0` shows an explicit warning.
+- **Minimal FOSS dependencies:** pure AndroidX, Kotlin Coroutines, and OkHttp ([app/build.gradle.kts](app/build.gradle.kts)); `dependenciesInfo` disabled for reproducible IzzyOnDroid / F-Droid verification.
+- **Secret hygiene:** `allowBackup="false"`, secrets and custom domains are redacted from logs and `logcat`, clipboard proxy links are marked sensitive on Android 13+.
+- **Transparent builds:** see [SECURITY.md](SECURITY.md) and [build.yml](.github/workflows/build.yml).
 
-## Все возможности
+## All Features
 
-- **Два режима в шапке:** **Простой** (запуск, живой маршрут и волна трафика, передача прокси в Telegram, порт 80 и быстрый пинг маршрутов) и **Pro** (подробная статистика соединений, гибкие настройки сети, экспорт/импорт JSON-конфига и логи).
-- **Быстрый обход и стабильность:**
-  - полная совместимость с протоколом MTProto WebSocket: прямой пул WebSocket к DC с настраиваемым SNI-fronting, резерв через Cloudflare Proxy с автообновлением и кешированием доменов, мультиплексирование медиа по HTTP/2, свои Cloudflare Worker (с авто-fallback на HTTP `:80` и cooldown при лимитах/сбоях) и Fake TLS (`ee`-секрет с `X25519MLKEM768` и защитой от replay-пробинга);
-  - автоматическое переключение на HTTP `:80` с параллельной гонкой (`~750 мс`) и запоминанием блокировки TLS на всю сеть;
-  - встроенный **DNS-over-HTTPS (DoH)** (`1.1.1.1`, `8.8.8.8`, `9.9.9.9`), выбор приоритета `Авто / IPv4 / IPv6`, опциональный **чистый IP Cloudflare**, Happy Eyeballs и умный балансировщик доменов по задержке (EWMA);
-  - оптимизированный zero-copy криптодвижок AES-CTR + пре-пул соединений Cloudflare, ранняя отмена upstream-подключений при разрыве клиента и мгновенное применение настроек (hot-reload) без перезапуска локального сокета.
-- **Комфорт на Android:** автоматический сброс зависших сокетов при смене Wi-Fi/мобильной сети/VPN, экономия батареи в простое и при выключенном экране, плитка в шторке Android с живым статусом маршрута, автозапуск, проверка обновлений с GitHub, тёмная и светлая тема + Material You (Android 12+), интерфейс на русском, английском, персидском и арабском языках.
+- **Simple & Pro UI modes:** clean one-tap home screen with live throughput wave, active route indicator, and inline route latency diagnostics, plus a Pro mode with detailed transport counters, granular networking controls, JSON config export/import, and live logs.
+- **Engine optimizations:** zero-copy AES-CTR relay, pre-warmed Cloudflare WebSocket pools, early client-disconnect dial cancellation, and instant hot-reload settings without restarting the local socket.
+- **Android comfort:** automatic recovery across Wi-Fi / cellular / VPN transitions, Quick Settings tile with live route status, boot autostart, GitHub update check, dark & light themes + Material You (Android 12+), and Russian / English / Persian / Arabic UI.
 
-## Сборка из исходников
+## Building from Source
 
 ```bash
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Требуется JDK 17 и Android SDK (API 35).
+Requires JDK 17 and Android SDK (API 35).
 
-## Лицензия
+## License
 
-[MIT License](LICENSE). (см. [NOTICE](NOTICE)).
+[MIT License](LICENSE). See [NOTICE](NOTICE).

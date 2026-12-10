@@ -25,10 +25,12 @@
       routeUpstream: "CF :80 (авто)",
       tabSimple: "Простой",
       tabPro: "Pro",
-      tabLight: "Светлая",
+      tabTelegram: "Telegram",
+      tabDetails: "Детали",
       capSimple: "Простой режим: запуск, живой маршрут и проверка пинга",
       capPro: "Pro-режим: счётчики соединений, HTTP/2 и маршрутизация",
-      capLight: "Настройки: DoH (1.1.1.1), чистый IP Cloudflare и приоритет IP",
+      capTelegram: "Telegram: прокси 127.0.0.1:1443 подключён, пинг 221 мс",
+      capDetails: "Детали прокси: MTProto, сервер, порт и секрет — в настройках Telegram",
       setupTitle: "Как подключить",
       setupSub: "Обновления ставятся поверх прошлой версии без потери настроек.",
       step1Title: "Установите APK",
@@ -86,10 +88,12 @@
       routeUpstream: "CF :80 (auto)",
       tabSimple: "Simple",
       tabPro: "Pro",
-      tabLight: "Light",
+      tabTelegram: "Telegram",
+      tabDetails: "Details",
       capSimple: "Simple mode: one-tap start, live route strip, and latency check",
       capPro: "Pro mode: connection counters, HTTP/2 stats, and routing toggles",
-      capLight: "Settings: built-in DoH (1.1.1.1), Clean Cloudflare IP, IPv4/IPv6",
+      capTelegram: "Telegram: proxy 127.0.0.1:1443 connected, 221 ms ping",
+      capDetails: "Proxy details: MTProto server, port, and secret inside Telegram settings",
       setupTitle: "Setup",
       setupSub: "Updates install in place without resetting your configuration.",
       step1Title: "Install the APK",
@@ -193,7 +197,7 @@
     const dict = I18N[currentLang];
     const capEl = document.getElementById("screen-caption");
     if (!capEl) return;
-    const map = { simple: dict.capSimple, pro: dict.capPro, light: dict.capLight };
+    const map = { simple: dict.capSimple, pro: dict.capPro, telegram: dict.capTelegram, details: dict.capDetails };
     capEl.textContent = map[currentScreen] || dict.capSimple;
   }
 

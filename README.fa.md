@@ -8,7 +8,7 @@
 بدون اشغال اسلات VPN، بدون نیاز به روت، بدون سرور پروکسی شخص ثالث. سازگار کامل با پروتکل MTProto WebSocket.
 
 <p>
-  <a href="README.md">🇷🇺 Русский</a> &nbsp;·&nbsp; <a href="README.en.md">🇬🇧 English</a> &nbsp;·&nbsp; <strong>🇮🇷 فارسی</strong> &nbsp;·&nbsp; <a href="README.ar.md">🇸🇦 العربية</a>
+  <a href="README.ru.md">🇷🇺 Русский</a> &nbsp;·&nbsp; <a href="README.md">🇬🇧 English</a> &nbsp;·&nbsp; <strong>🇮🇷 فارسی</strong> &nbsp;·&nbsp; <a href="README.ar.md">🇸🇦 العربية</a>
 </p>
 
 <p>
@@ -30,17 +30,21 @@
 
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" width="25%">
       <img src="docs/screenshots/simple-dark.png" alt="حالت ساده — تم تیره" width="240" /><br />
       <sub><b>حالت ساده</b> · :80 خودکار و بررسی مسیر</sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="25%">
       <img src="docs/screenshots/pro-dark.png" alt="حالت حرفه‌ای — آمار زنده و مسیریابی" width="240" /><br />
       <sub><b>حالت حرفه‌ای</b> · آمار زنده و مسیریابی</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/settings-light.png" alt="تم روشن — تنظیمات Cloudflare و DoH" width="240" /><br />
-      <sub><b>تم روشن</b> · DoH، IP تمیز و :80 خودکار</sub>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/telegram-proxy.png" alt="تلگرام — پروکسی متصل شد" width="240" /><br />
+      <sub><b>تلگرام</b> · پروکسی متصل شد</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/proxy-details.png" alt="جزئیات پروکسی — تنظیمات MTProto در تلگرام" width="240" /><br />
+      <sub><b>جزئیات پروکسی</b> · تنظیمات MTProto</sub>
     </td>
   </tr>
 </table>

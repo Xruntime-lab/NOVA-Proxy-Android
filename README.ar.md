@@ -8,7 +8,7 @@
 لا حاجة لمنفذ VPN ولا صلاحيات root ولا خوادم بروكسي خارجية. توافق كامل مع بروتوكول MTProto WebSocket.
 
 <p>
-  <a href="README.md">🇷🇺 Русский</a> &nbsp;·&nbsp; <a href="README.en.md">🇬🇧 English</a> &nbsp;·&nbsp; <a href="README.fa.md">🇮🇷 فارسی</a> &nbsp;·&nbsp; <strong>🇸🇦 العربية</strong>
+  <a href="README.ru.md">🇷🇺 Русский</a> &nbsp;·&nbsp; <a href="README.md">🇬🇧 English</a> &nbsp;·&nbsp; <a href="README.fa.md">🇮🇷 فارسی</a> &nbsp;·&nbsp; <strong>🇸🇦 العربية</strong>
 </p>
 
 <p>
@@ -30,17 +30,21 @@
 
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" width="25%">
       <img src="docs/screenshots/simple-dark.png" alt="الوضع البسيط — السمة الداكنة" width="240" /><br />
       <sub><b>الوضع البسيط</b> · ‏:80 تلقائي وفحص المسار</sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="25%">
       <img src="docs/screenshots/pro-dark.png" alt="الوضع الاحترافي — إحصاءات حية والتوجيه" width="240" /><br />
       <sub><b>الوضع الاحترافي</b> · إحصاءات حية والتوجيه</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/settings-light.png" alt="السمة الفاتحة — إعدادات Cloudflare وDoH" width="240" /><br />
-      <sub><b>السمة الفاتحة</b> · ‏DoH وعنوان IP نظيف و:80 تلقائي</sub>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/telegram-proxy.png" alt="تيليجرام — تم توصيل البروكسي" width="240" /><br />
+      <sub><b>تيليجرام</b> · تم توصيل البروكسي</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/proxy-details.png" alt="تفاصيل البروكسي — إعدادات MTProto في تيليجرام" width="240" /><br />
+      <sub><b>تفاصيل البروكسي</b> · إعدادات MTProto</sub>
     </td>
   </tr>
 </table>
