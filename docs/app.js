@@ -1,9 +1,9 @@
 (() => {
   const REPO = "Xruntime-lab/NOVA-proxy-android";
   const FALLBACK_RELEASE = {
-    version: "v1.3.1",
+    version: "v1.3.2",
     sizeMb: "1.9",
-    apkUrl: "https://github.com/Xruntime-lab/NOVA-proxy-android/releases/download/v1.3.1/nova-proxy-android-v1.3.1.apk",
+    apkUrl: "https://github.com/Xruntime-lab/NOVA-proxy-android/releases/download/v1.3.2/nova-proxy-android-v1.3.2.apk",
     releaseUrl: "https://github.com/Xruntime-lab/NOVA-proxy-android/releases/latest",
     sha256: "14f5dea6d71ec7167aab845ed72329724b09ab2586054d739b397db197ad9e61"
   };
