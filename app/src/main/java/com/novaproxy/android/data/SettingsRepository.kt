@@ -13,7 +13,7 @@ import com.novaproxy.android.proxy.DEFAULT_FRONTING_SNI
 import com.novaproxy.android.proxy.DnsResolver
 import com.novaproxy.android.proxy.generateSecretHex
 import com.novaproxy.android.proxy.isValidSecretHex
-import com.novaproxy.android.proxy.vpn.VpnConfig
+import com.novaproxy.android.proxy.vpn.VlessClient
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -103,9 +103,9 @@ class SettingsRepository(private val context: Context) {
             postponedUpdateUntilMs = prefs[Keys.POSTPONED_UPDATE_UNTIL_MS] ?: 0L,
             wasRunning = prefs[Keys.WAS_RUNNING] ?: false,
             mode = prefs[Keys.MODE] ?: AppSettings.MODE_PROXY,
-            vpnHost = prefs[Keys.VPN_HOST] ?: VpnConfig.DEFAULT_HOST,
-            vpnPort = prefs[Keys.VPN_PORT] ?: VpnConfig.DEFAULT_PORT,
-            vpnPath = prefs[Keys.VPN_PATH] ?: VpnConfig.DEFAULT_PATH,
+            vpnHost = prefs[Keys.VPN_HOST] ?: VlessClient.DEFAULT_HOST,
+            vpnPort = prefs[Keys.VPN_PORT] ?: VlessClient.DEFAULT_PORT,
+            vpnPath = prefs[Keys.VPN_PATH] ?: VlessClient.DEFAULT_PATH,
             vpnUuid = prefs[Keys.VPN_UUID] ?: "",
         )
     }

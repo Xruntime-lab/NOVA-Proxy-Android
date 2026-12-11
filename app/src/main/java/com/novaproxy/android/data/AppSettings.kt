@@ -51,9 +51,9 @@ data class AppSettings(
     // VPN (VLESS) mode: "proxy" (local MTProto proxy, the default) or "vpn"
     // (system-wide VPN through the VLESS server below).
     val mode: String = MODE_PROXY,
-    val vpnHost: String = VpnConfig.DEFAULT_HOST,
-    val vpnPort: Int = VpnConfig.DEFAULT_PORT,
-    val vpnPath: String = VpnConfig.DEFAULT_PATH,
+    val vpnHost: String = VlessClient.DEFAULT_HOST,
+    val vpnPort: Int = VlessClient.DEFAULT_PORT,
+    val vpnPath: String = VlessClient.DEFAULT_PATH,
     val vpnUuid: String = "",
 ) {
     companion object {
@@ -122,7 +122,7 @@ data class AppSettings(
     }
 
     fun toVpnConfig(): VpnConfig = VpnConfig(
-        host = vpnHost.trim().ifEmpty { VpnConfig.DEFAULT_HOST },
+        host = vpnHost.trim().ifEmpty { VlessClient.DEFAULT_HOST },
         port = vpnPort.coerceIn(1, 65535),
         path = vpnPath.trim().let { if (it.startsWith("/")) it else "/$it" },
         uuid = vpnUuid.trim().lowercase(),
@@ -239,7 +239,7 @@ data class AppSettings(
                 proxyProtocol = obj.optBoolean("proxyProtocol", proxyProtocol),
                 forceTestDc = obj.optBoolean("forceTestDc", forceTestDc),
                 mode = newMode,
-                vpnHost = newVpnHost.ifEmpty { VpnConfig.DEFAULT_HOST },
+                vpnHost = newVpnHost.ifEmpty { VlessClient.DEFAULT_HOST },
                 vpnPort = newVpnPort,
                 vpnPath = newVpnPath,
                 vpnUuid = newVpnUuid,
