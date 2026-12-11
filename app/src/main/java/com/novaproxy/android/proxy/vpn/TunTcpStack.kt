@@ -770,7 +770,7 @@ class TunEngine(
                 } catch (t: Throwable) {
                     if (t !is CancellationException) {
                         sendRst()
-                        cleanup()
+                        close()
                     }
                     return@launch
                 }
@@ -786,7 +786,7 @@ class TunEngine(
                 }
                 if (!ok) {
                     sendRst()
-                    cleanup()
+                    close()
                     return@launch
                 }
                 try {
@@ -814,7 +814,7 @@ class TunEngine(
                     if (socket == null) {
                         if (!wsReady.isCompleted) wsReady.completeExceptionally(t)
                         sendRst()
-                        cleanup()
+                        close()
                     } else {
                         onWsClosed()
                     }
