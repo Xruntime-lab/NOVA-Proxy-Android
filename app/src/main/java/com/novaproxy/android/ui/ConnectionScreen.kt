@@ -86,6 +86,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.novaproxy.android.SegmentedChoiceBar
 import com.novaproxy.android.data.AppSettings
 import com.novaproxy.android.proxy.ActiveRoute
 import com.novaproxy.android.proxy.ConnectivityTester
@@ -117,6 +118,8 @@ fun ConnectionScreen(
     val telemetry by ProxyController.telemetry.collectAsStateWithLifecycle()
     val uptimeSec by ProxyController.uptimeSeconds.collectAsStateWithLifecycle()
     val activeConfig by ProxyController.currentConfig.collectAsStateWithLifecycle()
+    val isVpnMode = settings.mode == AppSettings.MODE_VPN
+    val vpnEndpoint = "${settings.vpnHost}:${settings.vpnPort}"
 
     var ignoringBattery by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
     DisposableEffect(lifecycleOwner) {
@@ -135,7 +138,13 @@ fun ConnectionScreen(
     val toggleProxy = {
         if (!isTransitioning) {
             if (isRunning) {
-                ProxyForegroundService.stop(context)
+                if (isVpnMode) {
+                    // The VPN has its own foreground service; do not touch the
+                    // proxy foreground service here.
+                    ProxyController.stopVpnAsync()
+                } else {
+                    ProxyForegroundService.stop(context)
+                }
             } else {
                 onRequestStartProxy()
             }
@@ -173,6 +182,15 @@ fun ConnectionScreen(
             .padding(top = 6.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        SegmentedChoiceBar(
+            options = listOf(
+                AppSettings.MODE_PROXY to strings.modeProxy,
+                AppSettings.MODE_VPN to strings.modeVpn,
+            ),
+            selectedKey = settings.mode,
+            onSelect = { ProxyController.setModeAsync(it) },
+        )
+
         SculptedHeroCard(
             strings = strings,
             effectiveConfig = effectiveConfig,
@@ -182,6 +200,8 @@ fun ConnectionScreen(
             stats = stats,
             telemetry = telemetry,
             onToggleProxy = toggleProxy,
+            isVpnMode = isVpnMode,
+            vpnEndpoint = vpnEndpoint,
         )
 
         if (lastError != null) {
@@ -206,16 +226,23 @@ fun ConnectionScreen(
             !settings.disableSecure &&
             stats.activeRoute == ActiveRoute.CF_HTTP80_AUTO
 
-        PrimaryActionsStack(
-            strings = strings,
-            settings = settings,
-            effectiveConfig = effectiveConfig,
-            showPort80InPrimaryStack = settings.simpleMode,
-            isAutoPort80Active = isAutoPort80Active,
-            onOpenTelegram = openTelegram,
-            onCopyLink = copyLink,
-            onShareLink = shareLink,
-        )
+        if (isVpnMode) {
+            VpnInfoCard(
+                strings = strings,
+                settings = settings,
+            )
+        } else {
+            PrimaryActionsStack(
+                strings = strings,
+                settings = settings,
+                effectiveConfig = effectiveConfig,
+                showPort80InPrimaryStack = settings.simpleMode,
+                isAutoPort80Active = isAutoPort80Active,
+                onOpenTelegram = openTelegram,
+                onCopyLink = copyLink,
+                onShareLink = shareLink,
+            )
+        }
 
         AnimatedVisibility(
             visible = !settings.simpleMode,
@@ -227,11 +254,14 @@ fun ConnectionScreen(
                     strings = strings,
                     stats = stats,
                 )
-                ProRoutingGroup(
-                    strings = strings,
-                    settings = settings,
-                    isAutoPort80Active = isAutoPort80Active,
-                )
+                // The Pro routing switches only apply to the local proxy engine.
+                if (!isVpnMode) {
+                    ProRoutingGroup(
+                        strings = strings,
+                        settings = settings,
+                        isAutoPort80Active = isAutoPort80Active,
+                    )
+                }
             }
         }
 
@@ -254,6 +284,8 @@ private fun SculptedHeroCard(
     stats: StatsSnapshot,
     telemetry: ThroughputTelemetry,
     onToggleProxy: () -> Unit,
+    isVpnMode: Boolean = false,
+    vpnEndpoint: String = "",
 ) {
     val velvet = MaterialTheme.velvet
     val cs = MaterialTheme.colorScheme
@@ -275,9 +307,11 @@ private fun SculptedHeroCard(
         isRunning -> strings.heroRunningTitle
         else -> strings.heroStoppedTitle
     }
-    val endpointText = "${effectiveConfig.host}:${effectiveConfig.port}"
+    val endpointText = if (isVpnMode) vpnEndpoint else "${effectiveConfig.host}:${effectiveConfig.port}"
     val heroSubtitle = if (isRunning) {
-        if (effectiveConfig.fakeTlsDomain.isNotEmpty()) {
+        if (isVpnMode) {
+            endpointText
+        } else if (effectiveConfig.fakeTlsDomain.isNotEmpty()) {
             "$endpointText  ·  ${effectiveConfig.fakeTlsDomain}"
         } else {
             endpointText
@@ -453,13 +487,24 @@ private fun SculptedHeroCard(
 
                 Spacer(Modifier.height(10.dp))
 
-                LiveRouteStrip(
-                    clientLabel = strings.routeNodeTelegram,
-                    localEndpoint = ":${effectiveConfig.port}",
-                    upstreamLabel = upstreamRouteLabel,
-                    isRunning = isRunning,
-                    useLiveGreenUpstream = isPort80Live,
-                )
+                if (isVpnMode) {
+                    // VPN mode: the whole phone's traffic goes through the VLESS
+                    // server, so the Telegram route strip does not apply.
+                    LiveRouteStrip(
+                        clientLabel = strings.modeVpn,
+                        localEndpoint = vpnEndpoint,
+                        upstreamLabel = strings.vpnActiveRoute,
+                        isRunning = isRunning,
+                    )
+                } else {
+                    LiveRouteStrip(
+                        clientLabel = strings.routeNodeTelegram,
+                        localEndpoint = ":${effectiveConfig.port}",
+                        upstreamLabel = upstreamRouteLabel,
+                        isRunning = isRunning,
+                        useLiveGreenUpstream = isPort80Live,
+                    )
+                }
             }
         }
     }
@@ -497,6 +542,47 @@ private fun TrafficStreamReadout(
                 text = "· ${humanBytes(rateBps)}$bpsSuffix",
                 style = MaterialTheme.typography.labelSmall,
                 color = tint,
+            )
+        }
+    }
+}
+
+@Composable
+private fun VpnInfoCard(
+    strings: AppStrings,
+    settings: AppSettings,
+) {
+    val velvet = MaterialTheme.velvet
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = velvet.card,
+        border = rememberRimBorder(velvet.rim),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = strings.vpnInfoTitle,
+                style = MaterialTheme.typography.titleSmall,
+                color = cs.onSurface,
+            )
+            Text(
+                text = strings.vpnInfoBody,
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
+            )
+            Text(
+                text = "${settings.vpnHost}:${settings.vpnPort}${settings.vpnPath}",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                ),
+                color = cs.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

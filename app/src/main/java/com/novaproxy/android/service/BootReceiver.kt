@@ -3,6 +3,7 @@ package com.novaproxy.android.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.novaproxy.android.data.AppSettings
 import com.novaproxy.android.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +27,13 @@ class BootReceiver : BroadcastReceiver() {
                     else -> false
                 }
                 if (shouldStart) {
-                    runCatching { ProxyForegroundService.start(appContext) }
+                    if (settings.mode == AppSettings.MODE_VPN) {
+                        // VPN consent survives reboots, so a previously running
+                        // VPN can restart here without user interaction.
+                        runCatching { ProxyController.startVpn() }
+                    } else {
+                        runCatching { ProxyForegroundService.start(appContext) }
+                    }
                 }
             } finally {
                 pendingResult.finish()

@@ -4,4 +4,7 @@
     <string name="qs_tile_label">Nova Proxy</string>
     <string name="notification_channel_name">Proxy Service</string>
     <string name="notification_channel_desc">Status notification for the local MTProto WebSocket proxy</string>
+    <string name="vpn_channel_name">VPN Service</string>
+    <string name="vpn_channel_desc">Status notification for the system-wide VPN</string>
+    <string name="vpn_notification_text">VPN active · %1$s:%2$d</string>
 </resources>

@@ -13,6 +13,7 @@ import com.novaproxy.android.proxy.DEFAULT_FRONTING_SNI
 import com.novaproxy.android.proxy.DnsResolver
 import com.novaproxy.android.proxy.generateSecretHex
 import com.novaproxy.android.proxy.isValidSecretHex
+import com.novaproxy.android.proxy.vpn.VpnConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -55,6 +56,11 @@ class SettingsRepository(private val context: Context) {
         val POSTPONED_UPDATE_VERSION = stringPreferencesKey("postponed_update_version")
         val POSTPONED_UPDATE_UNTIL_MS = longPreferencesKey("postponed_update_until_ms")
         val WAS_RUNNING = booleanPreferencesKey("was_running")
+        val MODE = stringPreferencesKey("mode")
+        val VPN_HOST = stringPreferencesKey("vpn_host")
+        val VPN_PORT = intPreferencesKey("vpn_port")
+        val VPN_PATH = stringPreferencesKey("vpn_path")
+        val VPN_UUID = stringPreferencesKey("vpn_uuid")
     }
 
     private fun defaultLanguage(): String {
@@ -96,6 +102,11 @@ class SettingsRepository(private val context: Context) {
             postponedUpdateVersion = prefs[Keys.POSTPONED_UPDATE_VERSION] ?: "",
             postponedUpdateUntilMs = prefs[Keys.POSTPONED_UPDATE_UNTIL_MS] ?: 0L,
             wasRunning = prefs[Keys.WAS_RUNNING] ?: false,
+            mode = prefs[Keys.MODE] ?: AppSettings.MODE_PROXY,
+            vpnHost = prefs[Keys.VPN_HOST] ?: VpnConfig.DEFAULT_HOST,
+            vpnPort = prefs[Keys.VPN_PORT] ?: VpnConfig.DEFAULT_PORT,
+            vpnPath = prefs[Keys.VPN_PATH] ?: VpnConfig.DEFAULT_PATH,
+            vpnUuid = prefs[Keys.VPN_UUID] ?: "",
         )
     }
 
@@ -172,6 +183,11 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.POSTPONED_UPDATE_VERSION] = settings.postponedUpdateVersion
             prefs[Keys.POSTPONED_UPDATE_UNTIL_MS] = settings.postponedUpdateUntilMs
             prefs[Keys.WAS_RUNNING] = settings.wasRunning
+            prefs[Keys.MODE] = settings.mode
+            prefs[Keys.VPN_HOST] = settings.vpnHost
+            prefs[Keys.VPN_PORT] = settings.vpnPort
+            prefs[Keys.VPN_PATH] = settings.vpnPath
+            prefs[Keys.VPN_UUID] = settings.vpnUuid
         }
     }
 }

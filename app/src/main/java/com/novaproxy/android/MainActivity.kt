@@ -1,7 +1,10 @@
 package com.novaproxy.android
 
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -9,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -71,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.novaproxy.android.data.AppSettings
 import com.novaproxy.android.service.ProxyController
 import com.novaproxy.android.service.ProxyForegroundService
@@ -97,6 +102,18 @@ class MainActivity : ComponentActivity() {
             ProxyForegroundService.start(applicationContext)
         }
 
+    // System VPN consent (VpnService.prepare). On approval the VPN starts;
+    // on denial the app stays in Proxy mode — never a crash.
+    private val vpnPermissionLauncher: ActivityResultLauncher<Intent> =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                lifecycleScope.launch { ProxyController.startVpn() }
+            } else {
+                val strings = stringsFor(ProxyController.settings.value.language)
+                Toast.makeText(this, strings.vpnPermissionDenied, Toast.LENGTH_LONG).show()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ProxyController.init(applicationContext)
@@ -104,8 +121,32 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             NovaProxyRoot(
-                onRequestStartProxy = ::startProxyWithPermissionIfNeeded,
+                onRequestStartProxy = ::startActiveWithPermissionIfNeeded,
             )
+        }
+    }
+
+    /** Starts whichever engine the mode toggle selected. */
+    private fun startActiveWithPermissionIfNeeded() {
+        if (ProxyController.settings.value.mode == AppSettings.MODE_VPN) {
+            startVpnWithPermissionIfNeeded()
+        } else {
+            startProxyWithPermissionIfNeeded()
+        }
+    }
+
+    private fun startVpnWithPermissionIfNeeded() {
+        val strings = stringsFor(ProxyController.settings.value.language)
+        if (ProxyController.settings.value.vpnUuid.isBlank()) {
+            Toast.makeText(this, strings.vpnNoUuid, Toast.LENGTH_LONG).show()
+            return
+        }
+        val consentIntent = VpnService.prepare(this)
+        if (consentIntent != null) {
+            Toast.makeText(this, strings.vpnNeedPermission, Toast.LENGTH_SHORT).show()
+            vpnPermissionLauncher.launch(consentIntent)
+        } else {
+            lifecycleScope.launch { ProxyController.startVpn() }
         }
     }
 
@@ -134,6 +175,16 @@ private fun NovaProxyRoot(
     val isTransitioning by ProxyController.isTransitioning.collectAsStateWithLifecycle()
     val availableRelease by AppUpdater.availableRelease.collectAsStateWithLifecycle()
     val showUpdateDialog by AppUpdater.showDialog.collectAsStateWithLifecycle()
+    val vpnStartRequested by ProxyController.vpnStartRequested.collectAsStateWithLifecycle()
+
+    // The user switched to VPN mode while an engine was running: run the
+    // system VPN consent flow, then start the VPN.
+    LaunchedEffect(vpnStartRequested) {
+        if (vpnStartRequested) {
+            ProxyController.acknowledgeVpnStartRequest()
+            onRequestStartProxy()
+        }
+    }
 
     val strings = stringsFor(settings.language)
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }

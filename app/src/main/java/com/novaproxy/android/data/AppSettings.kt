@@ -11,6 +11,8 @@ import com.novaproxy.android.proxy.isValidIpv4
 import com.novaproxy.android.proxy.isValidSecretHex
 import com.novaproxy.android.proxy.normalizeDomainPool
 import com.novaproxy.android.proxy.parseDcIpRules
+import com.novaproxy.android.proxy.vpn.VlessClient
+import com.novaproxy.android.proxy.vpn.VpnConfig
 import org.json.JSONObject
 
 data class AppSettings(
@@ -46,8 +48,17 @@ data class AppSettings(
     val postponedUpdateVersion: String = "",
     val postponedUpdateUntilMs: Long = 0L,
     val wasRunning: Boolean = false,
+    // VPN (VLESS) mode: "proxy" (local MTProto proxy, the default) or "vpn"
+    // (system-wide VPN through the VLESS server below).
+    val mode: String = MODE_PROXY,
+    val vpnHost: String = VpnConfig.DEFAULT_HOST,
+    val vpnPort: Int = VpnConfig.DEFAULT_PORT,
+    val vpnPath: String = VpnConfig.DEFAULT_PATH,
+    val vpnUuid: String = "",
 ) {
     companion object {
+        const val MODE_PROXY = "proxy"
+        const val MODE_VPN = "vpn"
         const val DEFAULT_DC_RULES = "2:149.154.167.220\n4:149.154.167.220"
 
         private val ALLOWED_DOH = setOf(
@@ -102,6 +113,23 @@ data class AppSettings(
             fakeTlsDomain.trim().lowercase() == other.fakeTlsDomain.trim().lowercase()
     }
 
+    /** True when the VPN (VLESS) server configuration is identical. */
+    fun hasSameVpnConfigAs(other: AppSettings): Boolean {
+        return vpnHost.trim().lowercase() == other.vpnHost.trim().lowercase() &&
+            vpnPort == other.vpnPort &&
+            vpnPath.trim() == other.vpnPath.trim() &&
+            vpnUuid.trim().lowercase() == other.vpnUuid.trim().lowercase()
+    }
+
+    fun toVpnConfig(): VpnConfig = VpnConfig(
+        host = vpnHost.trim().ifEmpty { VpnConfig.DEFAULT_HOST },
+        port = vpnPort.coerceIn(1, 65535),
+        path = vpnPath.trim().let { if (it.startsWith("/")) it else "/$it" },
+        uuid = vpnUuid.trim().lowercase(),
+        dohProvider = dohProvider.trim().lowercase().let { if (it in ALLOWED_DOH) it else DnsResolver.DOH_SYSTEM },
+        ipPreference = ipPreference.trim().lowercase().let { if (it in ALLOWED_IP_PREF) it else DnsResolver.IP_PREF_AUTO },
+    )
+
     fun toExportJson(): String {
         val obj = JSONObject()
         obj.put("v", 2)
@@ -125,6 +153,11 @@ data class AppSettings(
         obj.put("poolSize", poolSize)
         obj.put("proxyProtocol", proxyProtocol)
         obj.put("forceTestDc", forceTestDc)
+        obj.put("mode", mode.trim().lowercase())
+        obj.put("vpnHost", vpnHost.trim().lowercase())
+        obj.put("vpnPort", vpnPort)
+        obj.put("vpnPath", vpnPath.trim())
+        obj.put("vpnUuid", vpnUuid.trim().lowercase())
         return obj.toString()
     }
 
@@ -168,6 +201,22 @@ data class AppSettings(
             val rawPref = obj.optString("ipPreference", ipPreference).trim().lowercase()
             val newPref = if (rawPref in ALLOWED_IP_PREF) rawPref else ipPreference
 
+            val rawMode = obj.optString("mode", mode).trim().lowercase()
+            val newMode = if (rawMode == MODE_VPN) MODE_VPN else MODE_PROXY
+
+            val newVpnHost = obj.optString("vpnHost", vpnHost).trim().lowercase()
+            if (newVpnHost.isNotEmpty() && !isValidDomain(newVpnHost) &&
+                !DnsResolver.isValidIpAddress(newVpnHost)
+            ) {
+                return null
+            }
+            val newVpnPort = obj.optInt("vpnPort", vpnPort)
+            if (newVpnPort !in 1..65535) return null
+            val newVpnPath = obj.optString("vpnPath", vpnPath).trim()
+                .let { if (it.startsWith("/")) it else "/$it" }
+            val newVpnUuid = obj.optString("vpnUuid", vpnUuid).trim().lowercase()
+            if (newVpnUuid.isNotEmpty() && VlessClient.parseUuid(newVpnUuid) == null) return null
+
             copy(
                 host = newHost,
                 port = newPort,
@@ -189,6 +238,11 @@ data class AppSettings(
                 poolSize = newPool,
                 proxyProtocol = obj.optBoolean("proxyProtocol", proxyProtocol),
                 forceTestDc = obj.optBoolean("forceTestDc", forceTestDc),
+                mode = newMode,
+                vpnHost = newVpnHost.ifEmpty { VpnConfig.DEFAULT_HOST },
+                vpnPort = newVpnPort,
+                vpnPath = newVpnPath,
+                vpnUuid = newVpnUuid,
             )
         } catch (_: Exception) {
             null

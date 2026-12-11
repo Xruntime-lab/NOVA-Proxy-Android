@@ -4,4 +4,7 @@
     <string name="qs_tile_label">Nova Proxy</string>
     <string name="notification_channel_name">سرویس پروکسی</string>
     <string name="notification_channel_desc">اعلان وضعیت پروکسی محلی MTProto WebSocket</string>
+    <string name="vpn_channel_name">سرویس VPN</string>
+    <string name="vpn_channel_desc">اعلان وضعیت VPN سراسری</string>
+    <string name="vpn_notification_text">VPN فعال است · %1$s:%2$d</string>
 </resources>

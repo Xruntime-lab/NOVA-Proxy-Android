@@ -8,13 +8,16 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.Proxy
+import java.net.Socket
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
 
 object DnsResolver {
     const val DOH_SYSTEM = "system"
@@ -38,6 +41,18 @@ object DnsResolver {
 
     private val cache = ConcurrentHashMap<CacheKey, CacheEntry>()
 
+    /**
+     * Optional hook for the VPN service: invoked on every socket the DoH
+     * client creates, before it connects. The VPN service sets this to its
+     * `VpnService.protect()` so DoH traffic is routed outside the tunnel
+     * instead of being captured by it. The factory reads this volatile hook
+     * at socket-creation time, so it works even when set after the client
+     * was first built. A false result fails the DoH request (no fallback
+     * happens here — see [resolveViaDohOnly]).
+     */
+    @Volatile
+    var socketProtector: ((Socket) -> Boolean)? = null
+
     private val dohClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
@@ -47,6 +62,33 @@ object DnsResolver {
             .writeTimeout(2500, TimeUnit.MILLISECONDS)
             .callTimeout(3000, TimeUnit.MILLISECONDS)
             .proxy(Proxy.NO_PROXY)
+            .socketFactory(object : SocketFactory() {
+                override fun createSocket(): Socket {
+                    val socket = Socket()
+                    val protector = socketProtector
+                    if (protector != null && !protector(socket)) {
+                        runCatching { socket.close() }
+                        throw IOException("Socket protection refused by the VPN service")
+                    }
+                    return socket
+                }
+
+                override fun createSocket(host: String, port: Int): Socket = createSocket()
+                override fun createSocket(
+                    host: String,
+                    port: Int,
+                    localHost: InetAddress,
+                    localPort: Int,
+                ): Socket = createSocket()
+
+                override fun createSocket(host: InetAddress, port: Int): Socket = createSocket()
+                override fun createSocket(
+                    address: InetAddress,
+                    port: Int,
+                    localAddress: InetAddress,
+                    localPort: Int,
+                ): Socket = createSocket()
+            })
             .build()
     }
 
@@ -122,6 +164,41 @@ object DnsResolver {
         }
         val ordered = orderByPreference(sysAddrs, normPref)
         cache[key] = CacheEntry(ordered, now + MIN_TTL_SEC * 1000L)
+        return ordered
+    }
+
+    /**
+     * Resolves [host] using ONLY the DoH provider, with no fallback to the
+     * system resolver. Returns null when DoH is not configured or fails.
+     *
+     * The VPN DNS handler must use this instead of [resolve]: falling back
+     * to the system resolver while the VPN is up would route the query back
+     * into our own TUN device and loop forever.
+     */
+    fun resolveViaDohOnly(
+        host: String,
+        dohProvider: String = DOH_CLOUDFLARE,
+        ipPreference: String = IP_PREF_AUTO,
+    ): List<InetAddress>? {
+        val trimmed = host.trim()
+        val literal = parseIpLiteralOrNull(trimmed)
+        if (literal != null) return listOf(literal)
+        val normHost = trimmed.lowercase()
+        val normDoh = dohProvider.trim().lowercase().ifEmpty { DOH_CLOUDFLARE }
+        val normPref = ipPreference.trim().lowercase().ifEmpty { IP_PREF_AUTO }
+        val endpoint = dohEndpointFor(normDoh) ?: return null
+        val key = CacheKey(normHost, normDoh, normPref)
+        val now = ProxyClock.monotonicMs()
+        val cached = cache[key]
+        if (cached != null && now < cached.expiresAtMs && cached.addresses.isNotEmpty()) {
+            return cached.addresses
+        }
+        val dohRes = runCatching { queryDoh(endpoint, normHost, normPref) }.getOrNull()
+            ?: return null
+        if (dohRes.first.isEmpty()) return null
+        val ordered = orderByPreference(dohRes.first, normPref)
+        val ttlMs = dohRes.second.coerceIn(MIN_TTL_SEC, MAX_TTL_SEC) * 1000L
+        cache[key] = CacheEntry(ordered, now + ttlMs)
         return ordered
     }
 

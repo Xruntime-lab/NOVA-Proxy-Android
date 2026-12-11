@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -87,6 +88,7 @@ import com.novaproxy.android.proxy.isValidDomain
 import com.novaproxy.android.proxy.isValidIpv4
 import com.novaproxy.android.proxy.isValidSecretHex
 import com.novaproxy.android.proxy.parseDcIpRules
+import com.novaproxy.android.proxy.vpn.VlessClient
 import com.novaproxy.android.service.ProxyController
 import com.novaproxy.android.update.AppUpdater
 import kotlinx.coroutines.launch
@@ -105,6 +107,7 @@ fun SettingsScreen(strings: AppStrings) {
     var portText by remember { mutableStateOf(saved.port.toString()) }
     var bufferText by remember { mutableStateOf(saved.bufferKb.toString()) }
     var poolText by remember { mutableStateOf(saved.poolSize.toString()) }
+    var vpnPortText by remember { mutableStateOf(saved.vpnPort.toString()) }
     var validationError by remember { mutableStateOf<String?>(null) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var pendingSyncLink by remember { mutableStateOf<String?>(null) }
@@ -114,6 +117,7 @@ fun SettingsScreen(strings: AppStrings) {
         portText = saved.port.toString()
         bufferText = saved.bufferKb.toString()
         poolText = saved.poolSize.toString()
+        vpnPortText = saved.vpnPort.toString()
         validationError = null
     }
 
@@ -126,16 +130,20 @@ fun SettingsScreen(strings: AppStrings) {
     val parsedPort = portText.trim().toIntOrNull()
     val parsedBuf = bufferText.trim().toIntOrNull()
     val parsedPool = poolText.trim().toIntOrNull()
+    val parsedVpnPort = vpnPortText.trim().toIntOrNull()
 
-    val hasUnsavedChanges = remember(draft, portText, bufferText, poolText, saved) {
+    val hasUnsavedChanges = remember(draft, portText, bufferText, poolText, vpnPortText, saved) {
         parsedPort != saved.port ||
             parsedBuf != saved.bufferKb ||
             parsedPool != saved.poolSize ||
+            parsedVpnPort != saved.vpnPort ||
             !draft.copy(
                 port = parsedPort ?: -1,
                 bufferKb = parsedBuf ?: -1,
                 poolSize = parsedPool ?: -1,
-            ).hasSameNetworkConfigAs(saved)
+                vpnPort = parsedVpnPort ?: -1,
+            ).hasSameNetworkConfigAs(saved) ||
+            !draft.copy(vpnPort = parsedVpnPort ?: -1).hasSameVpnConfigAs(saved)
     }
 
     // Keep quick-toggle fields synced from external toggles only when user doesn't have unsaved edits
@@ -165,6 +173,7 @@ fun SettingsScreen(strings: AppStrings) {
             portText = portText,
             bufferText = bufferText,
             poolText = poolText,
+            vpnPortText = vpnPortText,
             strings = strings,
         )
         if (err != null) {
@@ -194,11 +203,16 @@ fun SettingsScreen(strings: AppStrings) {
                 ipPreference = draft.ipPreference.trim().lowercase(),
                 bufferKb = bufferText.trim().toInt(),
                 poolSize = poolText.trim().toInt(),
+                vpnHost = draft.vpnHost.trim().lowercase(),
+                vpnPort = vpnPortText.trim().toInt(),
+                vpnPath = draft.vpnPath.trim().let { if (it.startsWith("/")) it else "/$it" },
+                vpnUuid = draft.vpnUuid.trim().lowercase(),
             )
             draft = finalSettings
             portText = finalSettings.port.toString()
             bufferText = finalSettings.bufferKb.toString()
             poolText = finalSettings.poolSize.toString()
+            vpnPortText = finalSettings.vpnPort.toString()
 
             if (!finalSettings.hasSameClientLinkAs(previousSaved)) {
                 pendingSyncLink = buildTelegramProxyLink(finalSettings.toProxyConfig())
@@ -405,6 +419,105 @@ fun SettingsScreen(strings: AppStrings) {
                     checked = draft.proxyProtocol,
                     onCheckedChange = { draft = draft.copy(proxyProtocol = it) },
                 )
+            }
+
+            // Section 1b: VPN (VLESS) — system-wide VPN through the VLESS server
+            VelvetSectionCard(
+                icon = Icons.Rounded.VpnKey,
+                title = strings.sectionVpn,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedTextField(
+                        value = draft.vpnHost,
+                        onValueChange = { draft = draft.copy(vpnHost = it) },
+                        label = {
+                            Text(
+                                text = strings.labelVpnHost,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        singleLine = true,
+                        shape = fieldShape,
+                        modifier = Modifier.weight(1.45f),
+                    )
+                    OutlinedTextField(
+                        value = vpnPortText,
+                        onValueChange = { vpnPortText = it },
+                        label = {
+                            Text(
+                                text = strings.labelVpnPort,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        singleLine = true,
+                        shape = fieldShape,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                OutlinedTextField(
+                    value = draft.vpnPath,
+                    onValueChange = { draft = draft.copy(vpnPath = it) },
+                    label = {
+                        Text(
+                            text = strings.labelVpnPath,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    singleLine = true,
+                    shape = fieldShape,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                OutlinedTextField(
+                    value = draft.vpnUuid,
+                    onValueChange = { draft = draft.copy(vpnUuid = it) },
+                    label = {
+                        Text(
+                            text = strings.labelVpnUuid,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    placeholder = { Text(strings.hintVpnUuid) },
+                    singleLine = true,
+                    shape = fieldShape,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                FilledTonalButton(
+                    onClick = {
+                        val raw = readClipboardText(context)
+                        val parsed = if (!raw.isNullOrBlank()) VlessClient.parseVlessLink(raw) else null
+                        if (parsed == null) {
+                            Toast.makeText(context, strings.errInvalidVpnLink, Toast.LENGTH_SHORT).show()
+                        } else {
+                            draft = draft.copy(
+                                vpnHost = parsed.host,
+                                vpnPort = parsed.port,
+                                vpnPath = parsed.path,
+                                vpnUuid = parsed.uuid,
+                            )
+                            vpnPortText = parsed.port.toString()
+                            Toast.makeText(context, strings.toastVlessLinkApplied, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(strings.btnPasteVlessLink)
+                }
             }
 
             // Section 2: Datacenters (DC:IP)
@@ -760,6 +873,7 @@ fun SettingsScreen(strings: AppStrings) {
                                 port = portText.trim().toIntOrNull() ?: draft.port,
                                 bufferKb = bufferText.trim().toIntOrNull() ?: draft.bufferKb,
                                 poolSize = poolText.trim().toIntOrNull() ?: draft.poolSize,
+                                vpnPort = vpnPortText.trim().toIntOrNull() ?: draft.vpnPort,
                             )
                             copyToClipboard(
                                 context = context,
@@ -792,6 +906,7 @@ fun SettingsScreen(strings: AppStrings) {
                                 portText = imported.port.toString()
                                 bufferText = imported.bufferKb.toString()
                                 poolText = imported.poolSize.toString()
+                                vpnPortText = imported.vpnPort.toString()
                                 validationError = null
                                 Toast.makeText(context, strings.toastConfigImported, Toast.LENGTH_SHORT).show()
                             }
@@ -1110,6 +1225,7 @@ private fun validateDraft(
     portText: String,
     bufferText: String,
     poolText: String,
+    vpnPortText: String,
     strings: AppStrings,
 ): String? {
     if (!isValidIpv4(draft.host.trim())) return strings.errInvalidHost
@@ -1118,6 +1234,17 @@ private fun validateDraft(
     if (!isValidSecretHex(draft.secret.trim())) return strings.errInvalidSecret
     val ftls = draft.fakeTlsDomain.trim().lowercase()
     if (ftls.isNotEmpty() && !isValidDomain(ftls)) return strings.errInvalidFakeTlsDomain
+    // VPN (VLESS) fields: host may be a domain or an IP; UUID must parse.
+    val vpnHost = draft.vpnHost.trim().lowercase()
+    if (vpnHost.isNotEmpty() && !isValidDomain(vpnHost) &&
+        !DnsResolver.isValidIpAddress(vpnHost)
+    ) {
+        return strings.errInvalidVpnHost
+    }
+    val vpnPort = vpnPortText.trim().toIntOrNull()
+    if (vpnPort == null || vpnPort !in 1..65535) return strings.errInvalidVpnPort
+    val vpnUuid = draft.vpnUuid.trim().lowercase()
+    if (vpnUuid.isNotEmpty() && VlessClient.parseUuid(vpnUuid) == null) return strings.errInvalidVpnUuid
     if (draft.cfproxyCustomDomainsEnabled) {
         val custom = coerceDomainList(draft.cfproxyCustomDomains)
         if (custom.any { !isValidDomain(it.lowercase()) }) return strings.errInvalidCfDomains

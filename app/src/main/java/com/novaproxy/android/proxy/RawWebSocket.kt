@@ -448,6 +448,11 @@ class RawWebSocket private constructor(
             ipPreference: String = DnsResolver.IP_PREF_AUTO,
             cleanIpOverride: String = "",
             portOverride: Int? = null,
+            // When the caller runs inside a VPN tunnel, this MUST be supplied:
+            // it is invoked on the raw TCP socket BEFORE connect, so the socket's
+            // traffic is routed outside the tunnel instead of being captured by
+            // it (which would loop forever). A false result aborts the attempt.
+            protectSocket: ((Socket) -> Boolean)? = null,
         ): RawWebSocket = withContext(Dispatchers.IO) {
             val effectiveTimeout = timeoutMs.coerceIn(200, 10_000)
             val port = portOverride ?: if (secure) 443 else 80
@@ -491,6 +496,7 @@ class RawWebSocket private constructor(
                     port = port,
                     timeoutMs = remainingTimeoutMs(),
                     bufferSize = bufferSize,
+                    protectSocket = protectSocket,
                 )
             } catch (t: Throwable) {
                 logConnectFailure("tcp", null, t)
@@ -618,9 +624,10 @@ class RawWebSocket private constructor(
             port: Int,
             timeoutMs: Int,
             bufferSize: Int,
+            protectSocket: ((Socket) -> Boolean)? = null,
         ): Socket {
             if (addresses.size == 1) {
-                return connectSingleTcp(addresses[0], port, timeoutMs, bufferSize)
+                return connectSingleTcp(addresses[0], port, timeoutMs, bufferSize, protectSocket)
             }
             val candidates = addresses.take(3)
             val winner = AtomicReference<Socket?>(null)
@@ -639,7 +646,7 @@ class RawWebSocket private constructor(
                         }
                         launch {
                             try {
-                                val s = connectSingleTcp(addr, port, timeoutMs, bufferSize)
+                                val s = connectSingleTcp(addr, port, timeoutMs, bufferSize, protectSocket)
                                 if (winner.compareAndSet(null, s)) {
                                     if (!done.complete(s)) {
                                         try { s.close() } catch (_: Exception) {}
@@ -683,6 +690,7 @@ class RawWebSocket private constructor(
             port: Int,
             timeoutMs: Int,
             bufferSize: Int,
+            protectSocket: ((Socket) -> Boolean)? = null,
         ): Socket = withContext(Dispatchers.IO) {
             val sock = Socket()
             val cancelHandle = coroutineContext[Job]?.invokeOnCompletion { cause ->
@@ -691,6 +699,9 @@ class RawWebSocket private constructor(
                 }
             }
             try {
+                if (protectSocket != null && !protectSocket(sock)) {
+                    throw TcpConnectFailedException("Socket protection refused by the VPN service")
+                }
                 sock.tcpNoDelay = true
                 runCatching { sock.keepAlive = true }
                 runCatching {
